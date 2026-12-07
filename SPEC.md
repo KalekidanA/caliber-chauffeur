@@ -8,11 +8,11 @@ Rules: pure, unit-tested math; money stored as Int cents; no placeholder code; b
 
 ## 1. Pricing (PricingEngine, cents, all values come from DriverProfile)
 Lyriq preset (`DriverProfile.cadillacLyriqPreset()`):
-- P2P (<~2h): $7.50 + $2.95/mi + $0.40/min, floor $20.00. Free pickup wait 15 min*, then per-min wait.
+- P2P (<~2h): $7.50 + $2.95/mi + $0.40/min, floor $20.00. Free pickup wait 15 min*, then $0.75/min (same wait rule for all non-hourly trips).
 - Hourly City (≥2h, avg <20 mph): $60/h, 2h min, 20 mi/h included, $2.00/extra mi.
 - Hourly Highway (≥2h, avg ≥20 mph): $90/h, 2h min, 50 mi/h included, $2.00/extra mi.
 - Hourly overtime: per minute at the P2P per-minute rate.
-- Airport (DCA/IAD/BWI): $7.50 + $3.60/mi + $0.50/min + $7.00 access fee. Min $125 if either end is in DC, else $45. Free wait 30 min domestic / 45 intl (flight # given), then $0.75/min. Tolls/parking at cost.
+- Airport (DCA/IAD/BWI): $7.50 + $3.60/mi + $0.50/min + $7.00 access fee. Min $125 if either end is in DC, else $45. Same wait rule as P2P (no domestic/international difference). Tolls/parking at cost.
 - VA-only trips (start AND end in VA): 1-hour minimum charge.
 - Reserved wait add-on: $20 for up to 30 min (not on hourly).
 - No-show / late cancel: 80% of quoted fare.

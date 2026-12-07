@@ -33,8 +33,7 @@ final class DriverProfileTests: XCTestCase {
         XCTAssertEqual([r.airportBaseCents, r.airportPerMileCents, r.airportPerMinuteCents, r.airportAccessFeeCents],
                        [750, 360, 50, 700])
         XCTAssertEqual([r.airportMinimumDCCents, r.airportMinimumOtherCents], [12500, 4500])
-        XCTAssertEqual([r.airportFreeWaitDomesticMinutes, r.airportFreeWaitInternationalMinutes], [30, 45])
-        XCTAssertEqual(r.airportWaitPerMinuteCents, 75)
+        XCTAssertEqual([r.freeWaitMinutes, r.waitPerMinuteCents], [15, 75])
         XCTAssertEqual(r.virginiaMinimumHours, 1)
         XCTAssertEqual([r.reservedWaitCents, r.reservedWaitMinutes], [2000, 30])
         XCTAssertEqual(r.noShowPercentBps, 8000)
@@ -144,7 +143,7 @@ final class TripRecordTests: XCTestCase {
     func testTripCodableRoundTrip() throws {
         let t = TripRecord(
             status: .scheduled, clientName: "J. Doe", clientPhone: "555-0100", passengerCount: 3,
-            flightNumber: "BA 293", isInternationalFlight: true,
+            flightNumber: "UA 1234",
             pickupAddress: "IAD", pickupCoordinate: Coordinate(latitude: 38.95, longitude: -77.45),
             dropoffAddress: "Georgetown", dropoffCoordinate: Coordinate(latitude: 38.91, longitude: -77.06),
             pickup: .airport(.iad), dropoff: TripEndpoint(jurisdiction: .dc),

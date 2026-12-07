@@ -98,7 +98,7 @@ final class PointToPointTests: XCTestCase {
     }
 
     func testFreeWaitIsFifteenMinutes() {
-        XCTAssertEqual(card.p2pFreeWaitMinutes, 15)
+        XCTAssertEqual(card.freeWaitMinutes, 15)
         XCTAssertNil(amount(fare(10, 20, wait: 15), .wait))
         XCTAssertNil(amount(fare(10, 20, wait: 15.9), .wait)) // partial minute not billed
         XCTAssertEqual(amount(fare(10, 20, wait: 16), .wait), 75)
@@ -232,10 +232,9 @@ final class HourlyTests: XCTestCase {
 
 final class AirportTests: XCTestCase {
     func fare(_ miles: Double, _ minutes: Double, from a: TripEndpoint, to b: TripEndpoint,
-              wait: Double = 0, international: Bool = false, reserved: Bool = false, tolls: Cents = 0) -> FareBreakdown {
+              wait: Double = 0, reserved: Bool = false, tolls: Cents = 0) -> FareBreakdown {
         PricingEngine.fare(FareInput(tier: .airport, miles: miles, minutes: minutes, pickup: a, dropoff: b,
-                                     pickupWaitMinutes: wait, isInternationalFlight: international,
-                                     reservedWait: reserved, tollsCents: tolls),
+                                     pickupWaitMinutes: wait, reservedWait: reserved, tollsCents: tolls),
                            rateCard: card)
     }
 
@@ -281,24 +280,17 @@ final class AirportTests: XCTestCase {
         XCTAssertEqual(f.fareCents, 6000 + 700)
     }
 
-    func testDomesticFreeWait30ThenSeventyFiveCents() {
-        XCTAssertNil(amount(fare(10, 20, from: .airport(.bwi), to: md, wait: 30), .wait))
-        let f = fare(10, 20, from: .airport(.bwi), to: md, wait: 40)
-        XCTAssertEqual(f.freeWaitMinutes, 30)
+    func testSameWaitRuleAsPointToPoint() {
+        XCTAssertNil(amount(fare(10, 20, from: .airport(.bwi), to: md, wait: 15), .wait))
+        let f = fare(10, 20, from: .airport(.bwi), to: md, wait: 25)
+        XCTAssertEqual(f.freeWaitMinutes, 15)
         XCTAssertEqual(amount(f, .wait), 10 * 75)
         XCTAssertEqual(f.fareCents, 6050 + 750)
     }
 
-    func testInternationalFreeWait45() {
-        XCTAssertNil(amount(fare(10, 20, from: .airport(.bwi), to: md, wait: 40, international: true), .wait))
-        let f = fare(10, 20, from: .airport(.bwi), to: md, wait: 50, international: true)
-        XCTAssertEqual(f.freeWaitMinutes, 45)
-        XCTAssertEqual(amount(f, .wait), 375)
-    }
-
     func testReservedWaitOnAirport() {
-        let f = fare(10, 20, from: .airport(.bwi), to: md, wait: 70, reserved: true)
-        // allowance 30 + 30 → 10 chargeable
+        let f = fare(10, 20, from: .airport(.bwi), to: md, wait: 55, reserved: true)
+        // allowance 15 + 30 → 10 chargeable
         XCTAssertEqual(amount(f, .reservedWait), 2000)
         XCTAssertEqual(amount(f, .wait), 750)
         XCTAssertEqual(f.fareCents, 6050 + 2000 + 750)

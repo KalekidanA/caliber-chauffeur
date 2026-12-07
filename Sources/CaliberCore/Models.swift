@@ -104,8 +104,6 @@ public struct RateCard: Codable, Hashable, Sendable {
     public var p2pPerMileCents: Cents
     public var p2pPerMinuteCents: Cents
     public var p2pMinimumCents: Cents
-    public var p2pFreeWaitMinutes: Int
-    public var p2pWaitPerMinuteCents: Cents
 
     // Tier selection
     /// Trips estimated at or above this many minutes are suggested as hourly.
@@ -124,9 +122,10 @@ public struct RateCard: Codable, Hashable, Sendable {
     public var airportAccessFeeCents: Cents
     public var airportMinimumDCCents: Cents
     public var airportMinimumOtherCents: Cents
-    public var airportFreeWaitDomesticMinutes: Int
-    public var airportFreeWaitInternationalMinutes: Int
-    public var airportWaitPerMinuteCents: Cents
+
+    // Wait (same for every non-hourly trip; hourly already bills time)
+    public var freeWaitMinutes: Int
+    public var waitPerMinuteCents: Cents
 
     // Rules that apply across tiers
     /// Trips that start AND end in Virginia are charged at least this many
@@ -138,13 +137,11 @@ public struct RateCard: Codable, Hashable, Sendable {
 
     public init(
         p2pBaseCents: Cents, p2pPerMileCents: Cents, p2pPerMinuteCents: Cents, p2pMinimumCents: Cents,
-        p2pFreeWaitMinutes: Int, p2pWaitPerMinuteCents: Cents,
         hourlyThresholdMinutes: Double, highwaySpeedThresholdMph: Double,
         hourlyCity: HourlyRate, hourlyHighway: HourlyRate,
         airportBaseCents: Cents, airportPerMileCents: Cents, airportPerMinuteCents: Cents,
         airportAccessFeeCents: Cents, airportMinimumDCCents: Cents, airportMinimumOtherCents: Cents,
-        airportFreeWaitDomesticMinutes: Int, airportFreeWaitInternationalMinutes: Int,
-        airportWaitPerMinuteCents: Cents,
+        freeWaitMinutes: Int, waitPerMinuteCents: Cents,
         virginiaMinimumHours: Int, reservedWaitCents: Cents, reservedWaitMinutes: Int,
         noShowPercentBps: BasisPoints
     ) {
@@ -152,8 +149,6 @@ public struct RateCard: Codable, Hashable, Sendable {
         self.p2pPerMileCents = p2pPerMileCents
         self.p2pPerMinuteCents = p2pPerMinuteCents
         self.p2pMinimumCents = p2pMinimumCents
-        self.p2pFreeWaitMinutes = p2pFreeWaitMinutes
-        self.p2pWaitPerMinuteCents = p2pWaitPerMinuteCents
         self.hourlyThresholdMinutes = hourlyThresholdMinutes
         self.highwaySpeedThresholdMph = highwaySpeedThresholdMph
         self.hourlyCity = hourlyCity
@@ -164,9 +159,8 @@ public struct RateCard: Codable, Hashable, Sendable {
         self.airportAccessFeeCents = airportAccessFeeCents
         self.airportMinimumDCCents = airportMinimumDCCents
         self.airportMinimumOtherCents = airportMinimumOtherCents
-        self.airportFreeWaitDomesticMinutes = airportFreeWaitDomesticMinutes
-        self.airportFreeWaitInternationalMinutes = airportFreeWaitInternationalMinutes
-        self.airportWaitPerMinuteCents = airportWaitPerMinuteCents
+        self.freeWaitMinutes = freeWaitMinutes
+        self.waitPerMinuteCents = waitPerMinuteCents
         self.virginiaMinimumHours = virginiaMinimumHours
         self.reservedWaitCents = reservedWaitCents
         self.reservedWaitMinutes = reservedWaitMinutes
@@ -181,18 +175,13 @@ public struct RateCard: Codable, Hashable, Sendable {
         }
     }
 
-    /// Cadillac Lyriq rate card from SPEC §1.
-    ///
-    /// Open item: the P2P free wait was 10 min under an earlier policy (SPEC
-    /// says confirm before shipping), and SPEC gives no P2P per-minute wait
-    /// rate, so it defaults to the airport wait rate ($0.75/min).
+    /// Cadillac Lyriq rate card from SPEC §1. One wait rule for every
+    /// non-hourly trip: 15 min free, then $0.75/min.
     public static let cadillacLyriq = RateCard(
         p2pBaseCents: 750,
         p2pPerMileCents: 295,
         p2pPerMinuteCents: 40,
         p2pMinimumCents: 2000,
-        p2pFreeWaitMinutes: 15,
-        p2pWaitPerMinuteCents: 75,
         hourlyThresholdMinutes: 120,
         highwaySpeedThresholdMph: 20,
         hourlyCity: HourlyRate(hourlyRateCents: 6000, minimumHours: 2, includedMilesPerHour: 20, extraMileCents: 200),
@@ -203,9 +192,8 @@ public struct RateCard: Codable, Hashable, Sendable {
         airportAccessFeeCents: 700,
         airportMinimumDCCents: 12500,
         airportMinimumOtherCents: 4500,
-        airportFreeWaitDomesticMinutes: 30,
-        airportFreeWaitInternationalMinutes: 45,
-        airportWaitPerMinuteCents: 75,
+        freeWaitMinutes: 15,
+        waitPerMinuteCents: 75,
         virginiaMinimumHours: 1,
         reservedWaitCents: 2000,
         reservedWaitMinutes: 30,
@@ -453,7 +441,6 @@ public struct TripRecord: Codable, Hashable, Identifiable, Sendable {
     public var clientPhone: String
     public var passengerCount: Int
     public var flightNumber: String?
-    public var isInternationalFlight: Bool
 
     // Route
     public var pickupAddress: String
@@ -500,7 +487,7 @@ public struct TripRecord: Codable, Hashable, Identifiable, Sendable {
         id: String = TripRecord.makeShortID(),
         status: TripStatus = .draft,
         clientName: String = "", clientPhone: String = "", passengerCount: Int = 1,
-        flightNumber: String? = nil, isInternationalFlight: Bool = false,
+        flightNumber: String? = nil,
         pickupAddress: String = "", pickupCoordinate: Coordinate? = nil,
         dropoffAddress: String = "", dropoffCoordinate: Coordinate? = nil,
         pickup: TripEndpoint = TripEndpoint(jurisdiction: .other),
@@ -522,7 +509,6 @@ public struct TripRecord: Codable, Hashable, Identifiable, Sendable {
         self.clientPhone = clientPhone
         self.passengerCount = passengerCount
         self.flightNumber = flightNumber
-        self.isInternationalFlight = isInternationalFlight
         self.pickupAddress = pickupAddress
         self.pickupCoordinate = pickupCoordinate
         self.dropoffAddress = dropoffAddress
@@ -575,7 +561,6 @@ public struct TripRecord: Codable, Hashable, Identifiable, Sendable {
             pickup: pickup,
             dropoff: dropoff,
             pickupWaitMinutes: useActuals ? pickupWaitMinutes : 0,
-            isInternationalFlight: isInternationalFlight,
             reservedWait: reservedWait,
             bookedHours: bookedHours,
             tollsCents: tollsCents

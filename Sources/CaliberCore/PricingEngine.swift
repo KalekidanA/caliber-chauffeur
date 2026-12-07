@@ -13,7 +13,6 @@ public struct FareInput: Codable, Hashable, Sendable {
     public var dropoff: TripEndpoint
     /// Minutes the driver waited at pickup (P2P and airport only).
     public var pickupWaitMinutes: Double
-    public var isInternationalFlight: Bool
     /// $20 add-on reserving up to 30 extra minutes of wait. Not on hourly.
     public var reservedWait: Bool
     /// Hourly only. `nil` = derive from `minutes`, at least the tier minimum.
@@ -25,7 +24,7 @@ public struct FareInput: Codable, Hashable, Sendable {
         tier: PricingTier, miles: Double, minutes: Double,
         pickup: TripEndpoint = TripEndpoint(jurisdiction: .other),
         dropoff: TripEndpoint = TripEndpoint(jurisdiction: .other),
-        pickupWaitMinutes: Double = 0, isInternationalFlight: Bool = false,
+        pickupWaitMinutes: Double = 0,
         reservedWait: Bool = false, bookedHours: Int? = nil, tollsCents: Cents = 0
     ) {
         self.tier = tier
@@ -34,7 +33,6 @@ public struct FareInput: Codable, Hashable, Sendable {
         self.pickup = pickup
         self.dropoff = dropoff
         self.pickupWaitMinutes = pickupWaitMinutes
-        self.isInternationalFlight = isInternationalFlight
         self.reservedWait = reservedWait
         self.bookedHours = bookedHours
         self.tollsCents = tollsCents
@@ -225,8 +223,6 @@ public enum PricingEngine {
         var warnings: [PricingWarning] = []
         var billedHours: Int?
         var tierMinimum: (cents: Cents, rule: MinimumRule)?
-        var freeWait = 0
-        var waitRate: Cents = 0
 
         switch input.tier {
         case .pointToPoint:
@@ -236,8 +232,6 @@ public enum PricingEngine {
             items.append(LineItem(kind: .time, label: "Time (\(formatQuantity(minutes)) min)",
                                   amountCents: cents(minutes, rateCard.p2pPerMinuteCents)))
             tierMinimum = (rateCard.p2pMinimumCents, .pointToPointFloor)
-            freeWait = rateCard.p2pFreeWaitMinutes
-            waitRate = rateCard.p2pWaitPerMinuteCents
 
         case .airport:
             items.append(LineItem(kind: .base, label: "Base", amountCents: rateCard.airportBaseCents))
@@ -248,10 +242,6 @@ public enum PricingEngine {
             tierMinimum = input.touchesDC
                 ? (rateCard.airportMinimumDCCents, .airportDC)
                 : (rateCard.airportMinimumOtherCents, .airportOther)
-            freeWait = input.isInternationalFlight
-                ? rateCard.airportFreeWaitInternationalMinutes
-                : rateCard.airportFreeWaitDomesticMinutes
-            waitRate = rateCard.airportWaitPerMinuteCents
 
         case .hourlyCity, .hourlyHighway:
             let rate = rateCard.hourlyRate(for: input.tier)!
@@ -294,7 +284,7 @@ public enum PricingEngine {
         if input.tier.isHourly {
             if input.reservedWait { warnings.append(.reservedWaitNotAvailableOnHourly) }
         } else {
-            var allowance = freeWait
+            var allowance = rateCard.freeWaitMinutes
             if input.reservedWait {
                 allowance += rateCard.reservedWaitMinutes
                 items.append(LineItem(kind: .reservedWait,
@@ -305,7 +295,7 @@ public enum PricingEngine {
             if chargeableWait > 0 {
                 items.append(LineItem(kind: .wait,
                                       label: "Wait (\(chargeableWait) min after \(allowance) free)",
-                                      amountCents: chargeableWait * waitRate))
+                                      amountCents: chargeableWait * rateCard.waitPerMinuteCents))
             }
         }
 
@@ -323,7 +313,7 @@ public enum PricingEngine {
         return FareBreakdown(
             tier: input.tier, lineItems: items, fareCents: fareCents, tollsCents: tolls,
             minimumApplied: minimumApplied, billedHours: billedHours,
-            freeWaitMinutes: input.tier.isHourly ? 0 : freeWait,
+            freeWaitMinutes: input.tier.isHourly ? 0 : rateCard.freeWaitMinutes,
             chargeableWaitMinutes: chargeableWait, warnings: warnings
         )
     }

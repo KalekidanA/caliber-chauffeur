@@ -4,7 +4,7 @@ Read SPEC.md first. This file records what each phase built, the decisions it ma
 
 ## Phase 1 — Models + pricing math (2026-12-07) ✅
 
-**Status:** done. 94 unit tests pass on Linux (Swift 6.0.3). The Xcode project has not been created yet: this phase is a Swift package that the app target will depend on.
+**Status:** done. 93 unit tests pass on Linux (Swift 6.0.3). The Xcode project has not been created yet: this phase is a Swift package that the app target will depend on.
 
 ### Layout
 ```
@@ -30,7 +30,7 @@ Tests/CaliberCoreTests/               PricingEngineTests.swift, ModelsTests.swif
 | P2P $7.50 + $2.95/mi + $0.40/min, $20 floor | `fare` | `PointToPointTests` |
 | Hourly City $60/h & Highway $90/h, 2 h min, 20/50 mi/h included, $2/extra mi, overtime per min at P2P rate | `fare` | `HourlyTests` |
 | Airport $7.50 + $3.60/mi + $0.50/min + $7 access; min $125 if either end in DC else $45 | `fare` | `AirportTests` |
-| Free wait 15 min P2P, 30 dom / 45 intl airport, then $0.75/min | `fare` | P2P + Airport tests |
+| One wait rule for all non-hourly trips: 15 min free, then $0.75/min | `fare` | P2P + Airport tests |
 | Reserved wait $20 for up to 30 min, not on hourly | `fare` | P2P, Airport, Hourly tests |
 | VA-only trips (both ends VA): 1-hour minimum | `fare` | `VirginiaMinimumTests` |
 | No-show / late cancel 80% of quoted fare | `noShowCents`, `noShowFare` | `NoShowTests` |
@@ -56,11 +56,15 @@ Tests/CaliberCoreTests/               PricingEngineTests.swift, ModelsTests.swif
 11. **Persistence**: models are `Codable` value types so the math runs on Linux. In Phase 2+, the app target either stores them in SwiftData `@Model` wrappers or adds `@Model` classes that map to these structs. Keep `PricingEngine` free of SwiftData.
 
 ### Open items — confirm with the owner before shipping
-- **P2P free wait**: preset uses 15 min; an earlier policy said 10 (SPEC §1). One field: `RateCard.p2pFreeWaitMinutes`.
-- **P2P wait rate** isn't in SPEC; preset uses $0.75/min (same as airport). Field: `p2pWaitPerMinuteCents`.
-- **International flight**: SPEC says "45 intl (flight # given)". The engine uses an explicit `isInternationalFlight` flag; the quoter (Phase 3) should set it when a flight number is entered and marked international.
+- **Free wait**: 15 min; an earlier policy said 10 (SPEC §1). One field: `RateCard.freeWaitMinutes`.
 - **Stripe Terminal surcharging**: verify the current Stripe Terminal surcharge flow (read card funding after collect, before confirm) in the docs during Phase 5.
 - Jurisdiction (DC/VA/MD) per endpoint is an input to the engine. Phase 3 must derive it from the geocoded address (`CLPlacemark.administrativeArea`).
+
+### Change (2026-12-07, owner request)
+- Wait is the same for every non-hourly trip (P2P and airport): `RateCard.freeWaitMinutes` (15) then
+  `waitPerMinuteCents` ($0.75). The airport domestic/international free-wait split and the
+  `isInternationalFlight` flag were removed. Flight # is still recorded on the trip. SPEC.md updated to match.
+- Keep the app as simple as SPEC.md describes: no features beyond the spec.
 
 ### Next: Phase 2
 Create the Xcode project (SwiftUI, iOS 18, SwiftData), add this package as a local dependency, then the design system and tab shell (see PHASES.md).
