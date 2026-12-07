@@ -66,5 +66,12 @@ Tests/CaliberCoreTests/               PricingEngineTests.swift, ModelsTests.swif
   `isInternationalFlight` flag were removed. Flight # is still recorded on the trip. SPEC.md updated to match.
 - Keep the app as simple as SPEC.md describes: no features beyond the spec.
 
+### Build handoff for Phases 2–7 (2026-12-07)
+The owner builds the app by hand in Xcode on a Mac, with Gemini writing the code step by step.
+`gemini/` holds the handoff: `README.md` (how to use it), `00-MASTER-PROMPT.md` (rules, workflow,
+project layout, persistence pattern, design tokens, CaliberCore API, pasted into every Gemini chat) and
+`phase-2.md` … `phase-7.md` (detailed build plan and "Done when" checklist per phase). Keep these files in
+step with SPEC.md if the spec changes.
+
 ### Next: Phase 2
 Create the Xcode project (SwiftUI, iOS 18, SwiftData), add this package as a local dependency, then the design system and tab shell (see PHASES.md).
